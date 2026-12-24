@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b32">
+<title>Bread Billing</title>
+<style>
+:root{--green:#173b32;--green2:#245b49;--bg:#f4f6f4;--line:#dce4df;--muted:#66736c;--danger:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#18231e;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.app{max-width:760px;margin:auto;min-height:100vh;padding:16px 14px 30px}.top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 16px}.top h1{font-size:23px;margin:0;color:var(--green)}.header-meta{text-align:right}.version{display:inline-block;margin-top:4px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.03em}.date{font-size:13px;color:var(--muted)}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#e7ece8;padding:5px;border-radius:14px;margin-bottom:16px}.tab{border:0;border-radius:10px;padding:13px 8px;background:transparent;font-weight:750;color:#526159}.tab.active{background:var(--green);color:white;box-shadow:0 2px 5px #0002}.panel,.summary,.history{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:13px;box-shadow:0 2px 8px #183b3210}.section-title{font-weight:750;margin:0 0 12px;color:var(--green)}label{display:block;font-size:12px;font-weight:750;color:var(--muted);letter-spacing:.04em;margin-bottom:6px}.field{width:100%;min-height:48px;border:1px solid #cbd6cf;border-radius:10px;padding:11px 12px;background:white;color:#18231e}select.field{display:none}
+.product-picker{position:relative}
+.product-trigger{width:100%;min-height:52px;border:1px solid #cbd6cf;border-radius:10px;padding:12px;background:#fff;color:#18231e;text-align:left;display:flex;align-items:center;justify-content:space-between;font-size:16px}
+.product-trigger .chevron{font-size:18px;color:#526159}
+.product-menu{display:none;position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;max-height: min(52vh,360px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;border:1px solid #cbd6cf;border-radius:12px;box-shadow:0 8px 28px #142b2030;padding:5px}
+.product-menu.open{display:block}
+.product-option{display:block;width:100%;border:0;border-bottom:1px solid #edf1ee;background:#fff;color:#18231e;text-align:left;padding:13px 12px;min-height:46px;font-size:16px}
+.product-option:last-child{border-bottom:0}
+.product-option:active{background:#edf5f0}
+.product-option:disabled{color:#8a948e;background:#f7f8f7}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.amount{background:#f6f8f6;border:1px solid var(--line);border-radius:10px;padding:12px;min-height:48px;font-weight:750}.add{width:100%;border:1px solid var(--green2);background:#edf5f0;color:var(--green);font-weight:800;border-radius:11px;padding:13px;margin-top:13px}.add:active,.primary:active{transform:scale(.99)}.muted{color:var(--muted);font-size:12px}.notice{font-size:12px;color:var(--muted);margin:8px 2px 0}.hidden{display:none!important}
+.catalog{display:grid;gap:7px}
+.catalog-head,.catalog-row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(72px,.72fr) minmax(82px,.82fr);gap:7px;align-items:center}
+.catalog-head{font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--muted);padding:0 2px 4px}
+.catalog-row{padding:8px 0;border-top:1px solid #edf1ee}
+.catalog-name{font-weight:750;font-size:14px;overflow-wrap:anywhere}
+.catalog-row .field{min-width:0;min-height:43px;padding:8px 7px;text-align:right;font-size:16px}
+.catalog-rate{background:#fbfcfb}
+.catalog-total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin-top:12px;font-weight:800}
+.catalog-total strong{font-size:20px;color:var(--green)}
+@media(max-width:380px){.catalog-head,.catalog-row{grid-template-columns:minmax(0,1fr) 76px 84px;gap:6px}.catalog-name{font-size:13px}.catalog-row .field{padding:7px 5px}}
+
+@media(min-width:600px){.app{padding:24px}.panel{padding:18px}.summary{position:static}.top h1{font-size:26px}}
+@media(max-width:380px){.item-controls{grid-template-columns:1fr 1fr}.item-controls .price-wrap{grid-column:1}.item-controls .remove{grid-column:2;justify-self:end}.two{gap:8px}}
+#receipt{display:block!important;font:14px Arial,sans-serif;color:#000}#receipt table{width:100%;border-collapse:collapse;margin-top:16px}#receipt th,#receipt td{border-bottom:1px solid #aaa;padding:7px;text-align:left}#receipt h3{text-align:right;margin-top:18px}}
+
+/* Floating bill total */
+body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.floating-total{
+  position:fixed;
+  z-index:50;
+  left:50%;
+  bottom:calc(10px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  width:min(732px,calc(100% - 20px));
+  margin:0;
+  padding:10px 14px;
+  border:1px solid #cfdad3;
+  border-radius:16px;
+  background:rgba(255,255,255,.97);
+  box-shadow:0 6px 24px rgba(20,45,34,.18);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.floating-total .total-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  font-weight:800;
+}
+.floating-total .total{
+  color:var(--green);
+  font-size:28px;
+  font-weight:850;
+  font-variant-numeric:tabular-nums;
+}
+.floating-total #clearEntryBtn{
+  width:auto!important;
+  min-height:40px;
+  margin-top:8px!important;
+  padding:8px 16px;
+  border:0;
+  border-radius:10px;
+  background:#edf2ee;
+  color:var(--green);
+  font-weight:750;
+}
+@media(min-width:600px){
+  body{padding-bottom:120px}
+  .floating-total{bottom:16px}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><div><h1>Bread Billing</h1><div class="date" id="today"></div></div><div class="header-meta"><div class="muted">MOBILE BILLING</div><span class="version">v0.0.7</span></div></header>
+  <nav class="tabs" aria-label="Billing category"><button class="tab active" data-kind="retail">RETAIL</button><button class="tab" data-kind="agent">AGENT</button></nav>
+  <section class="panel entry-panel">
+    <h2 class="section-title">Enter product quantities</h2>
+    <p class="notice" style="margin:0 0 12px">Enter quantity beside each item. Prices are prefilled and can be changed for this bill only.</p>
+    <div class="catalog-head"><span>ITEM</span><span>QUANTITY</span><span>RATE (₹)</span></div>
+    <div id="catalog" class="catalog"></div>
+  </section>
+
+  <section class="summary floating-total" aria-live="polite">
+    <div class="total-row"><span class="total" id="total">₹ 0.00</span></div>
+    <button class="secondary" id="clearEntryBtn" style="width:100%;margin-top:8px">Clear entry</button>
+  </section>
+</div>
+<script>
+const prices = {
+  retail: {
+    M150:17, M300:38, SAND:47, WHEAT:47, CBUN:55, SCBUN:25.50,
+    TBUN:55, FBUN:25.50, PAV:27, PIZZA:27, J800:64, BBUN:38,
+    MINI:25.50, CRMBUN:12
+  },
+  agent: {
+    M150:15, M300:33.50, SAND:41, WHEAT:41, CBUN:49, SCBUN:21,
+    TBUN:49, FBUN:23, PAV:23, PIZZA:23, J800:57, BBUN:33.50,
+    MINI:21, BCRUMBS:39.99, FBUN5X1:21, '1KGJ':68, CRMBUN:10,
+    HDOG:null, M200:21.50, M250:23, M400:null, RUSK:23, S250:null,
+    SPBUN:42, TBUNX10:39.99, TBUNX5:21, W300:null
+  }
+};
+
+let category = 'retail';
+const $ = id => document.getElementById(id);
+const money = n => '₹ ' + Number(n || 0).toFixed(2);
+
+$('today').textContent = new Date().toLocaleDateString('en-IN', {
+  weekday:'short', day:'2-digit', month:'short', year:'numeric'
+});
+
+function updateTotal() {
+  let total = 0;
+  document.querySelectorAll('.catalog-row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const qty = Number(inputs[0].value) || 0;
+    const rate = Number(inputs[1].value) || 0;
+    total += qty * rate;
+    const amount = row.querySelector('.catalog-amount');
+    if (amount) amount.textContent = 'Amount: ' + money(qty * rate);
+  });
+  $('catalogTotal').textContent = money(total);
+  $('total').textContent = money(total);
+}
+
+function populate() {
+  const root = $('catalog');
+  root.innerHTML = '';
+
+  Object.entries(prices[category]).forEach(([name, price]) => {
+    const row = document.createElement('div');
+    row.className = 'catalog-row';
+
+    const label = document.createElement('div');
+    label.className = 'catalog-name';
+    label.textContent = name;
+
+    const qty = document.createElement('input');
+    qty.className = 'field catalog-qty';
+    qty.type = 'number';
+    qty.inputMode = 'decimal';
+    qty.min = '0';
+    qty.step = 'any';
+    qty.placeholder = '0';
+    qty.setAttribute('aria-label', name + ' quantity');
+
+    const rate = document.createElement('input');
+    rate.className = 'field catalog-rate';
+    rate.type = 'number';
+    rate.inputMode = 'decimal';
+    rate.min = '0';
+    rate.step = '0.01';
+    rate.placeholder = 'Set rate';
+    rate.value = price === null ? '' : Number(price).toFixed(2);
+    rate.setAttribute('aria-label', name + ' rate');
+
+    const amount = document.createElement('div');
+    amount.className = 'muted catalog-amount';
+    amount.style.gridColumn = '1 / -1';
+    amount.style.textAlign = 'right';
+    amount.textContent = 'Amount: ₹ 0.00';
+
+    qty.addEventListener('input', updateTotal);
+    rate.addEventListener('input', updateTotal);
+
+    row.append(label, qty, rate, amount);
+    root.appendChild(row);
+  });
+
+  updateTotal();
+}
+
+document.querySelectorAll('.tab').forEach(button => {
+  button.addEventListener('click', () => {
+    category = button.dataset.kind;
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.classList.toggle('active', tab === button);
+    });
+    populate();
+  });
+});
+
+$('clearEntryBtn').addEventListener('click', () => {
+  document.querySelectorAll('.catalog-row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const name = row.querySelector('.catalog-name').textContent;
+    inputs[0].value = '';
+    const masterPrice = prices[category][name];
+    inputs[1].value = masterPrice === null ? '' : Number(masterPrice).toFixed(2);
+  });
+  updateTotal();
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+
+populate();
+</script>
+</body>
+</html>
