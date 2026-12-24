@@ -72,7 +72,7 @@ body{padding-bottom:24px}
 </head>
 <body>
 <div class="app">
-  <header class="top"><div><h1>Bread Billing</h1><div class="date" id="today"></div></div><div class="header-meta"><div class="muted">MOBILE BILLING</div><span class="version">v0.1.0</span></div></header>
+  <header class="top"><div><h1>Bread Billing</h1><div class="date" id="today"></div></div><div class="header-meta"><div class="muted">MOBILE BILLING</div><span class="version">v0.1.1</span></div></header>
   <nav class="tabs" aria-label="Billing category"><button class="tab active" data-kind="retail">RETAIL</button><button class="tab" data-kind="agent">AGENT</button></nav>
   <section class="summary floating-total" aria-live="polite">
     <div class="total-row"><span class="total" id="total">₹ 0.00</span></div>
@@ -200,9 +200,8 @@ $('clearEntryBtn').addEventListener('click', () => {
 
 
 $('shareEstimateBtn').addEventListener('click', async () => {
-  const lines = ['ESTIMATE', category.toUpperCase(), $('today').textContent, ''];
-  lines.push('Item | Qty | Rate | Amount');
-  lines.push('------------------------------');
+  const heading = ['ESTIMATE', category.toUpperCase(), $('today').textContent, ''];
+  const rows = [];
   let total = 0;
   let count = 0;
 
@@ -215,7 +214,7 @@ $('shareEstimateBtn').addEventListener('click', async () => {
       const amount = qty * rate;
       total += amount;
       count++;
-      lines.push(`${name} | ${qty} | ₹${rate.toFixed(2)} | ₹${amount.toFixed(2)}`);
+      rows.push({name, qty:String(qty), rate:'₹' + rate.toFixed(2), amount:'₹' + amount.toFixed(2)});
     }
   });
 
@@ -224,9 +223,22 @@ $('shareEstimateBtn').addEventListener('click', async () => {
     return;
   }
 
-  lines.push('------------------------------');
-  lines.push(`TOTAL: ₹${total.toFixed(2)}`);
-  const shareText = lines.join('\n');
+  // A WhatsApp monospace block keeps every column evenly spaced and aligned.
+  const widths = {
+    name: Math.max(4, ...rows.map(r => r.name.length)),
+    qty: Math.max(3, ...rows.map(r => r.qty.length)),
+    rate: Math.max(4, ...rows.map(r => r.rate.length)),
+    amount: Math.max(6, ...rows.map(r => r.amount.length))
+  };
+  const padRight = (value, width) => value.padEnd(width, ' ');
+  const padLeft = (value, width) => value.padStart(width, ' ');
+  const line = r => `${padRight(r.name, widths.name)}  ${padLeft(r.qty, widths.qty)}  ${padLeft(r.rate, widths.rate)}  ${padLeft(r.amount, widths.amount)}`;
+  const table = [
+    line({name:'Item', qty:'Qty', rate:'Rate', amount:'Amount'}),
+    '-'.repeat(widths.name + widths.qty + widths.rate + widths.amount + 6),
+    ...rows.map(line)
+  ];
+  const shareText = heading.join('\n') + '```\n' + table.join('\n') + '\n```\n\nTOTAL: ₹' + total.toFixed(2);
 
   try {
     if (navigator.share) {
