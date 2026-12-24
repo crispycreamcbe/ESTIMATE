@@ -79,11 +79,17 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
   .floating-total{bottom:16px}
 }
 
+
+.floating-actions{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-top:8px}
+.floating-actions button{width:100%;min-height:42px;border:0;border-radius:10px;padding:9px 10px;font-size:14px;font-weight:800}
+.share-button{background:var(--green);color:#fff}
+.floating-total #clearEntryBtn{margin-top:0!important}
+
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="top"><div><h1>Bread Billing</h1><div class="date" id="today"></div></div><div class="header-meta"><div class="muted">MOBILE BILLING</div><span class="version">v0.0.8</span></div></header>
+  <header class="top"><div><h1>Bread Billing</h1><div class="date" id="today"></div></div><div class="header-meta"><div class="muted">MOBILE BILLING</div><span class="version">v0.0.9</span></div></header>
   <nav class="tabs" aria-label="Billing category"><button class="tab active" data-kind="retail">RETAIL</button><button class="tab" data-kind="agent">AGENT</button></nav>
   <section class="panel entry-panel">
     <h2 class="section-title">Enter product quantities</h2>
@@ -94,7 +100,10 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 
   <section class="summary floating-total" aria-live="polite">
     <div class="total-row"><span class="total" id="total">₹ 0.00</span></div>
-    <button class="secondary" id="clearEntryBtn" style="width:100%;margin-top:8px">Clear entry</button>
+    <div class="floating-actions">
+      <button class="share-button" id="shareEstimateBtn" type="button">Share Estimate</button>
+      <button class="secondary" id="clearEntryBtn" type="button">Clear Entry</button>
+    </div>
   </section>
 </div>
 <script>
@@ -203,6 +212,60 @@ $('clearEntryBtn').addEventListener('click', () => {
   });
   updateTotal();
   window.scrollTo({top:0, behavior:'smooth'});
+});
+
+
+$('shareEstimateBtn').addEventListener('click', async () => {
+  const lines = ['ESTIMATE', category.toUpperCase(), $('today').textContent, ''];
+  lines.push('Item | Qty | Rate | Amount');
+  lines.push('------------------------------');
+  let total = 0;
+  let count = 0;
+
+  document.querySelectorAll('.catalog-row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const qty = Number(inputs[0].value) || 0;
+    const rate = Number(inputs[1].value) || 0;
+    if (qty > 0) {
+      const name = row.querySelector('.catalog-name').textContent;
+      const amount = qty * rate;
+      total += amount;
+      count++;
+      lines.push(`${name} | ${qty} | ₹${rate.toFixed(2)} | ₹${amount.toFixed(2)}`);
+    }
+  });
+
+  if (!count) {
+    alert('Enter quantity for at least one item before sharing the estimate.');
+    return;
+  }
+
+  lines.push('------------------------------');
+  lines.push(`TOTAL: ₹${total.toFixed(2)}`);
+  const shareText = lines.join('\n');
+
+  try {
+    if (navigator.share) {
+      await navigator.share({title:'ESTIMATE', text:shareText});
+    } else if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(shareText);
+      alert('Estimate copied. You can now paste it into WhatsApp or another app.');
+    } else {
+      const temp = document.createElement('textarea');
+      temp.value = shareText;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      const copied = document.execCommand('copy');
+      temp.remove();
+      alert(copied ? 'Estimate copied. You can now paste it into WhatsApp or another app.' : shareText);
+    }
+  } catch (error) {
+    if (error && error.name !== 'AbortError') {
+      alert('Unable to open sharing. Please try again.');
+    }
+  }
 });
 
 populate();
