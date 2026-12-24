@@ -32,72 +32,48 @@
 @media(max-width:380px){.item-controls{grid-template-columns:1fr 1fr}.item-controls .price-wrap{grid-column:1}.item-controls .remove{grid-column:2;justify-self:end}.two{gap:8px}}
 #receipt{display:block!important;font:14px Arial,sans-serif;color:#000}#receipt table{width:100%;border-collapse:collapse;margin-top:16px}#receipt th,#receipt td{border-bottom:1px solid #aaa;padding:7px;text-align:left}#receipt h3{text-align:right;margin-top:18px}}
 
-/* Floating bill total */
-body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+/* Sticky total and actions below Retail / Agent tabs */
+body{padding-bottom:24px}
 .floating-total{
-  position:fixed;
+  position:sticky;
+  top:0;
   z-index:50;
-  left:50%;
-  bottom:calc(10px + env(safe-area-inset-bottom));
-  transform:translateX(-50%);
-  width:min(732px,calc(100% - 20px));
-  margin:0;
-  padding:10px 14px;
+  width:100%;
+  margin:0 0 12px;
+  padding:9px 12px;
   border:1px solid #cfdad3;
-  border-radius:16px;
+  border-radius:13px;
   background:rgba(255,255,255,.97);
-  box-shadow:0 6px 24px rgba(20,45,34,.18);
+  box-shadow:0 4px 14px rgba(20,45,34,.12);
   backdrop-filter:blur(10px);
   -webkit-backdrop-filter:blur(10px);
 }
 .floating-total .total-row{
   display:flex;
   align-items:center;
-  justify-content:space-between;
+  justify-content:flex-end;
   gap:12px;
   font-weight:800;
 }
 .floating-total .total{
   color:var(--green);
-  font-size:28px;
+  font-size:25px;
   font-weight:850;
   font-variant-numeric:tabular-nums;
 }
-.floating-total #clearEntryBtn{
-  width:auto!important;
-  min-height:40px;
-  margin-top:8px!important;
-  padding:8px 16px;
-  border:0;
-  border-radius:10px;
-  background:#edf2ee;
-  color:var(--green);
-  font-weight:750;
-}
-@media(min-width:600px){
-  body{padding-bottom:120px}
-  .floating-total{bottom:16px}
-}
-
-
-.floating-actions{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-top:8px}
-.floating-actions button{width:100%;min-height:42px;border:0;border-radius:10px;padding:9px 10px;font-size:14px;font-weight:800}
+.floating-actions{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-top:7px}
+.floating-actions button{width:100%;min-height:38px;border:0;border-radius:9px;padding:7px 10px;font-size:14px;font-weight:800}
 .share-button{background:var(--green);color:#fff}
 .floating-total #clearEntryBtn{margin-top:0!important}
-
+@media(min-width:600px){
+  .floating-total{top:0}
+}
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="top"><div><h1>Bread Billing</h1><div class="date" id="today"></div></div><div class="header-meta"><div class="muted">MOBILE BILLING</div><span class="version">v0.0.9</span></div></header>
+  <header class="top"><div><h1>Bread Billing</h1><div class="date" id="today"></div></div><div class="header-meta"><div class="muted">MOBILE BILLING</div><span class="version">v0.1.0</span></div></header>
   <nav class="tabs" aria-label="Billing category"><button class="tab active" data-kind="retail">RETAIL</button><button class="tab" data-kind="agent">AGENT</button></nav>
-  <section class="panel entry-panel">
-    <h2 class="section-title">Enter product quantities</h2>
-    <p class="notice" style="margin:0 0 12px">Enter quantity beside each item. Prices are prefilled and can be changed for this bill only.</p>
-    <div class="catalog-head"><span>ITEM</span><span>QUANTITY</span><span>RATE (₹)</span></div>
-    <div id="catalog" class="catalog"></div>
-  </section>
-
   <section class="summary floating-total" aria-live="polite">
     <div class="total-row"><span class="total" id="total">₹ 0.00</span></div>
     <div class="floating-actions">
@@ -105,6 +81,14 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
       <button class="secondary" id="clearEntryBtn" type="button">Clear Entry</button>
     </div>
   </section>
+  <section class="panel entry-panel">
+    <h2 class="section-title">Enter product quantities</h2>
+    <p class="notice" style="margin:0 0 12px">Enter quantity beside each item. Prices are prefilled and can be changed for this bill only.</p>
+    <div class="catalog-head"><span>ITEM</span><span>QUANTITY</span><span>RATE (₹)</span></div>
+    <div id="catalog" class="catalog"></div>
+  </section>
+
+
 </div>
 <script>
 const prices = {
