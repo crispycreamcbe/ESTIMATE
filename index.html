@@ -83,7 +83,7 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 </head>
 <body>
 <div class="app">
-  <header class="top"><div><h1>Bread Billing</h1><div class="date" id="today"></div></div><div class="header-meta"><div class="muted">MOBILE BILLING</div><span class="version">v0.0.7</span></div></header>
+  <header class="top"><div><h1>Bread Billing</h1><div class="date" id="today"></div></div><div class="header-meta"><div class="muted">MOBILE BILLING</div><span class="version">v0.0.8</span></div></header>
   <nav class="tabs" aria-label="Billing category"><button class="tab active" data-kind="retail">RETAIL</button><button class="tab" data-kind="agent">AGENT</button></nav>
   <section class="panel entry-panel">
     <h2 class="section-title">Enter product quantities</h2>
@@ -131,7 +131,8 @@ function updateTotal() {
     const amount = row.querySelector('.catalog-amount');
     if (amount) amount.textContent = 'Amount: ' + money(qty * rate);
   });
-  $('catalogTotal').textContent = money(total);
+  const catalogTotal = $('catalogTotal');
+  if (catalogTotal) catalogTotal.textContent = money(total);
   $('total').textContent = money(total);
 }
 
