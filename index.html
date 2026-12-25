@@ -61,9 +61,10 @@ body{padding-bottom:24px}
   font-weight:850;
   font-variant-numeric:tabular-nums;
 }
-.floating-actions{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-top:7px}
+.floating-actions{display:grid;grid-template-columns:1.2fr 1.2fr 1fr;gap:8px;margin-top:7px}
 .floating-actions button{width:100%;min-height:38px;border:0;border-radius:9px;padding:7px 10px;font-size:14px;font-weight:800}
 .share-button{background:var(--green);color:#fff}
+.print-button{background:#e9eefb;color:#203b75}
 .floating-total #clearEntryBtn{margin-top:0!important}
 @media(min-width:600px){
   .floating-total{top:0}
@@ -72,12 +73,13 @@ body{padding-bottom:24px}
 </head>
 <body>
 <div class="app">
-  <header class="top"><div><h1>Bread Billing</h1><div class="date" id="today"></div></div><div class="header-meta"><div class="muted">MOBILE BILLING</div><span class="version">v0.1.1</span></div></header>
+  <header class="top"><div><h1>Bread Billing</h1><div class="date" id="today"></div></div><div class="header-meta"><div class="muted">MOBILE BILLING</div><span class="version">v0.1.2</span></div></header>
   <nav class="tabs" aria-label="Billing category"><button class="tab active" data-kind="retail">RETAIL</button><button class="tab" data-kind="agent">AGENT</button></nav>
   <section class="summary floating-total" aria-live="polite">
     <div class="total-row"><span class="total" id="total">₹ 0.00</span></div>
     <div class="floating-actions">
       <button class="share-button" id="shareEstimateBtn" type="button">Share Estimate</button>
+      <button class="print-button" id="printEstimateBtn" type="button">Print Estimate</button>
       <button class="secondary" id="clearEntryBtn" type="button">Clear Entry</button>
     </div>
   </section>
@@ -262,6 +264,85 @@ $('shareEstimateBtn').addEventListener('click', async () => {
       alert('Unable to open sharing. Please try again.');
     }
   }
+});
+
+
+$('printEstimateBtn').addEventListener('click', () => {
+  const rows = [];
+  let total = 0;
+
+  document.querySelectorAll('.catalog-row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const qty = Number(inputs[0].value) || 0;
+    const rate = Number(inputs[1].value) || 0;
+    if (qty > 0) {
+      const name = row.querySelector('.catalog-name').textContent;
+      const amount = qty * rate;
+      total += amount;
+      rows.push({name, qty:String(qty), rate, amount});
+    }
+  });
+
+  if (!rows.length) {
+    alert('Enter quantity for at least one item before printing the estimate.');
+    return;
+  }
+
+  const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  }[ch]));
+
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) {
+    alert('Please allow pop-ups for this page, then tap Print Estimate again.');
+    return;
+  }
+
+  const tableRows = rows.map(row => `
+    <tr>
+      <td>${escapeHtml(row.name)}</td>
+      <td class="num">${escapeHtml(row.qty)}</td>
+      <td class="num">₹ ${row.rate.toFixed(2)}</td>
+      <td class="num">₹ ${row.amount.toFixed(2)}</td>
+    </tr>`).join('');
+
+  printWindow.document.open();
+  printWindow.document.write(`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estimate</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;color:#17251e;margin:28px auto;padding:0 18px;max-width:760px}
+  h1{font-size:25px;letter-spacing:.5px;margin:0 0 8px}
+  .meta{font-size:14px;color:#46534c;margin-bottom:22px;line-height:1.6}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:11px 8px;border-bottom:1px solid #d9dfdb}
+  th{text-align:left;background:#f1f5f2;font-size:12px;text-transform:uppercase}
+  .num{text-align:right;white-space:nowrap}
+  tfoot td{font-weight:800;font-size:17px;border-top:2px solid #263b30;border-bottom:0;padding-top:16px}
+  .grand-total{text-align:right}
+  @page{size:auto;margin:14mm}
+  @media print{body{margin:0;padding:0}}
+</style>
+</head>
+<body>
+  <h1>ESTIMATE</h1>
+  <div class="meta">${escapeHtml(category.toUpperCase())}<br>${escapeHtml($('today').textContent)}</div>
+  <table>
+    <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead>
+    <tbody>${tableRows}</tbody>
+    <tfoot><tr><td colspan="3">TOTAL</td><td class="grand-total">₹ ${total.toFixed(2)}</td></tr></tfoot>
+  </table>
+</body>
+</html>`);
+  printWindow.document.close();
+  printWindow.focus();
+  setTimeout(() => {
+    printWindow.print();
+  }, 350);
 });
 
 populate();
